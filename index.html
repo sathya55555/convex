@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Convexity — From Gentle to Strong</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c10;--bg2:#0f1117;--bg3:#141720;--bg4:#1a1f2e;
+    --border:#1e2535;--border2:#252d40;
+    --text:#e2e8f0;--text2:#8892a4;--text3:#4a5568;
+    --a:#38bdf8;--a2:#818cf8;--a3:#34d399;--a4:#fb923c;--a5:#f472b6;
+    --red:#f87171;--yellow:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-weight:300;line-height:1.7;min-height:100vh}
+
+  /* ── header ── */
+  .header{background:linear-gradient(180deg,#06080f 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:44px 0 34px;text-align:center;position:relative;overflow:hidden}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 50% -10%,rgba(56,189,248,.06) 0%,rgba(129,140,248,.04) 40%,transparent 70%)}
+  .header-badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--a);border:1px solid rgba(56,189,248,.3);padding:4px 18px;border-radius:20px;margin-bottom:20px;background:rgba(56,189,248,.05)}
+  .header h1{font-family:'Syne',sans-serif;font-size:clamp(28px,5.5vw,52px);font-weight:800;letter-spacing:-1.5px;background:linear-gradient(135deg,#e2e8f0 0%,#38bdf8 30%,#818cf8 60%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+  .header-sub{color:var(--text2);font-size:14px;letter-spacing:.5px;max-width:500px;margin:0 auto}
+
+  /* ── nav ── */
+  .nav{display:flex;gap:6px;justify-content:center;padding:18px 24px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+  .nav-btn{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.5px;padding:7px 16px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .2s}
+  .nav-btn:hover,.nav-btn.active{background:var(--bg4);color:var(--a);border-color:rgba(56,189,248,.4)}
+
+  .container{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+  .section{display:none;animation:fadeIn .35s ease}
+  .section.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  .section-header{padding:38px 0 22px;border-bottom:1px solid var(--border);margin-bottom:30px}
+  .section-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .section-num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--a);background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);padding:3px 10px;border-radius:4px}
+  .section-desc{color:var(--text2);font-size:14px;margin-top:8px;line-height:1.65}
+
+  /* ── cards ── */
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:18px}
+  .ca{border-left:3px solid var(--a)}   .cp{border-left:3px solid var(--a2)}
+  .cg{border-left:3px solid var(--a3)}  .co{border-left:3px solid var(--a4)}
+  .ck{border-left:3px solid var(--a5)}  .cr{border-left:3px solid var(--red)}
+  .card h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px}
+  .card p{color:var(--text2);font-size:13.5px;line-height:1.7}
+
+  .defn{background:rgba(56,189,248,.04);border:1px solid rgba(56,189,248,.2);border-radius:10px;padding:16px 20px;margin:14px 0;position:relative}
+  .defn::before{content:'DEFINITION';font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--a);position:absolute;top:-8px;left:14px;background:var(--bg);padding:0 8px}
+  .defn p{color:var(--text2);font-size:13.5px}
+
+  .prop{background:rgba(52,211,153,.04);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:14px 18px;margin:12px 0;position:relative}
+  .prop::before{content:'PROPERTY';font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--a3);position:absolute;top:-8px;left:14px;background:var(--bg);padding:0 8px}
+  .prop p{color:var(--text2);font-size:13.5px}
+
+  .math{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:12px 16px;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--a);line-height:1.9;overflow-x:auto}
+  .math .cm{color:var(--text3);font-style:italic} .math .kw{color:var(--a2)} .math .v{color:var(--a3)} .math .o{color:var(--a4)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  .viz{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;margin:18px 0}
+  .viz-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  canvas{width:100%;border-radius:8px;background:var(--bg3);display:block}
+
+  .ctrls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .cg2{display:flex;flex-direction:column;gap:3px;flex:1;min-width:110px}
+  .cl{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:.5px}
+  .cv{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--a)}
+  input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:var(--border2);border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--a);border-radius:50%;cursor:pointer;box-shadow:0 0 6px rgba(56,189,248,.5)}
+  .btn{font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 16px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--a);cursor:pointer;transition:all .2s}
+  .btn:hover,.btn-run{background:var(--bg4);border-color:rgba(56,189,248,.4)}
+  .btn-run{background:rgba(56,189,248,.1)}
+
+  .ai-badge{display:inline-flex;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--a3);border:1px solid rgba(52,211,153,.25);background:rgba(52,211,153,.07);padding:3px 10px;border-radius:4px;margin-bottom:10px}
+
+  .hl{color:var(--a)} .hlp{color:var(--a2)} .hlg{color:var(--a3)} .hlo{color:var(--a4)} .hlk{color:var(--a5)} .hlr{color:var(--red)} .hly{color:var(--yellow)}
+
+  .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 8px;border-radius:4px;margin:2px}
+  .ta{background:rgba(56,189,248,.12);color:var(--a);border:1px solid rgba(56,189,248,.2)}
+  .tp{background:rgba(129,140,248,.12);color:var(--a2);border:1px solid rgba(129,140,248,.2)}
+  .tg{background:rgba(52,211,153,.12);color:var(--a3);border:1px solid rgba(52,211,153,.2)}
+  .to{background:rgba(251,146,60,.12);color:var(--a4);border:1px solid rgba(251,146,60,.2)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.5px;color:var(--text3);border-bottom:1px solid var(--border2);padding:8px 10px;text-align:left;font-weight:500}
+  td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.018)}
+
+  select{background:var(--bg3);color:var(--text);border:1px solid var(--border2);padding:6px 10px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;cursor:pointer}
+
+  .spectrum{display:flex;gap:0;border-radius:10px;overflow:hidden;margin:16px 0;border:1px solid var(--border2)}
+  .spec-item{flex:1;padding:14px 10px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px}
+  .spec-item .spec-name{color:var(--text);font-weight:600;font-size:12px;margin-bottom:4px}
+  .spec-item .spec-cond{color:var(--text3);font-size:10px;line-height:1.5}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">Optimization Foundations · Deep Dive</div>
+  <h1>Convexity — From Gentle to Strong</h1>
+  <div class="header-sub">Convex · Strictly Convex · Strongly Convex — geometry, intuition, examples, and deep learning connections</div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="show('s0',this)">00 · Spectrum</button>
+  <button class="nav-btn" onclick="show('s1',this)">01 · Convex</button>
+  <button class="nav-btn" onclick="show('s2',this)">02 · Strictly Convex</button>
+  <button class="nav-btn" onclick="show('s3',this)">03 · Strongly Convex</button>
+  <button class="nav-btn" onclick="show('s4',this)">04 · Function Zoo</button>
+  <button class="nav-btn" onclick="show('s5',this)">05 · 2D Landscapes</button>
+  <button class="nav-btn" onclick="show('s6',this)">06 · Optimization Impact</button>
+  <button class="nav-btn" onclick="show('s7',this)">07 · DL Connections</button>
+</div>
+
+<div class="container">
+
+<!-- ══ S0: SPECTRUM ══════════════════════════════════════════════════════ -->
+<div id="s0" class="section active">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">00</span> The Convexity Spectrum</div>
+    <div class="section-desc">Three increasingly strict notions — each one adds structure that makes optimization easier and convergence faster.</div>
+  </div>
+
+  <div class="spectrum">
+    <div class="spec-item" style="background:rgba(56,189,248,.06);border-right:1px solid var(--border2)">
+      <div class="spec-name" style="color:var(--a)">Convex</div>
+      <div class="spec-cond">chord lies above<br>the curve<br>f** = f<br>local = global min<br><span style="color:var(--a3)">✓ GD converges</span></div>
+    </div>
+    <div class="spec-item" style="background:rgba(129,140,248,.06);border-right:1px solid var(--border2)">
+      <div class="spec-name" style="color:var(--a2)">Strictly Convex</div>
+      <div class="spec-cond">chord strictly above<br>(except endpoints)<br>unique minimizer<br>no flat regions<br><span style="color:var(--a3)">✓ Unique solution</span></div>
+    </div>
+    <div class="spec-item" style="background:rgba(52,211,153,.06)">
+      <div class="spec-name" style="color:var(--a3)">Strongly Convex</div>
+      <div class="spec-cond">quadratic lower bound<br>μ-curvature<br>linear convergence<br>best conditioned<br><span style="color:var(--a3)">✓ O(ρᵏ) rate!</span></div>
+    </div>
+  </div>
+
+  <div class="viz">
+    <div class="viz-title">All Three — Side by Side Comparison</div>
+    <canvas id="c0" width="900" height="300" style="max-height:300px"></canvas>
+  </div>
+
+  <div class="grid3">
+    <div class="card ca">
+      <h3>Convex — f(λx+(1-λ)y) ≤ λf(x)+(1-λ)f(y)</h3>
+      <p>The chord connecting any two points lies <em>at or above</em> the function. Allows flat regions. May have infinitely many minimizers. Example: <span class="hl">f(x) = |x|</span>, max(0,x)</p>
+    </div>
+    <div class="card cp">
+      <h3>Strictly Convex — strict inequality (x≠y)</h3>
+      <p>The chord lies <em>strictly above</em> the function between endpoints. Guarantees a <em>unique</em> minimizer. No flat regions. Example: <span class="hlp">f(x) = x²</span>, eˣ</p>
+    </div>
+    <div class="card cg">
+      <h3>Strongly Convex — ≥ quadratic lower bound</h3>
+      <p>Curvature bounded below by μ &gt; 0 everywhere. Quadratic grows at least as fast as μx². Best convergence. Example: <span class="hlg">f(x) = μx²</span>, x²+x⁴</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <h3>📐 The Three Equivalent Definitions Side by Side</h3>
+    <div class="math">
+      <span class="kw">Convex:</span>       f(λx+(1-λ)y) <span class="o">≤</span> λf(x)+(1-λ)f(y)      <span class="cm">// chord at-or-above</span>
+      <br><span class="kw">Str. Convex:</span>  f(λx+(1-λ)y) <span class="o">&lt;</span> λf(x)+(1-λ)f(y)  (x≠y) <span class="cm">// chord strictly above</span>
+      <br><span class="kw">Strong Cvx:</span>   f(y) <span class="o">≥</span> f(x)+∇f(x)ᵀ(y-x)+<span class="v">(μ/2)</span>‖y-x‖²        <span class="cm">// quadratic lower bound</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S1: CONVEX ═══════════════════════════════════════════════════════ -->
+<div id="s1" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">01</span> Convexity</div>
+    <div class="section-desc">The fundamental condition: the function lies at or below every chord connecting two points on its graph.</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="defn">
+        <p><strong>Definition</strong>: f : ℝⁿ → ℝ is convex if for all x, y and λ ∈ [0,1]:</p>
+        <div class="math">f(λx + (1-λ)y) ≤ λf(x) + (1-λ)f(y)</div>
+        <p>Equivalently (if differentiable): the function lies <em>above every tangent hyperplane</em>:</p>
+        <div class="math">f(y) ≥ f(x) + ∇f(x)ᵀ(y−x)  ∀ x,y</div>
+        <p>Equivalently (if twice differentiable): <span class="hl">∇²f(x) ⪰ 0</span> (Hessian PSD everywhere).</p>
+      </div>
+
+      <div class="prop">
+        <p><strong>Key Properties of Convex Functions:</strong></p>
+        <ul style="color:var(--text2);font-size:13.5px;padding-left:18px;line-height:2.1;margin-top:6px">
+          <li>Every <strong>local minimum is a global minimum</strong></li>
+          <li>The set of minimizers is a <strong>convex set</strong> (possibly empty, a point, or a flat region)</li>
+          <li>Sublevel sets {x : f(x) ≤ c} are convex sets</li>
+          <li>Compositions and non-negative sums of convex functions are convex</li>
+          <li>Gradient descent converges to the set of minima at rate O(1/T)</li>
+        </ul>
+      </div>
+
+      <div class="card cr">
+        <h3>⚠️ What Convexity Alone Does NOT Give You</h3>
+        <ul style="color:var(--text2);font-size:13.5px;padding-left:18px;line-height:2;margin-top:6px">
+          <li>Does <strong>not</strong> guarantee a unique minimizer (flat regions OK)</li>
+          <li>Does <strong>not</strong> guarantee convergence to a single point</li>
+          <li>Does <strong>not</strong> give linear (geometric) convergence rate</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz">
+        <div class="viz-title">Chord Condition — Interactive</div>
+        <canvas id="c1" width="460" height="380"></canvas>
+        <div class="ctrls">
+          <div class="cg2">
+            <div class="cl">Function</div>
+            <select id="f1" onchange="draw1()">
+              <option value="abs">f = |x| (convex, non-smooth)</option>
+              <option value="max">f = max(0,x) (ReLU)</option>
+              <option value="sq">f = x² (also strictly cvx)</option>
+              <option value="flat">f = max(0,x-1)+max(0,-x-1) (flat)</option>
+              <option value="piecewise">f = piecewise linear</option>
+            </select>
+          </div>
+          <div class="cg2">
+            <div class="cl">Point x</div>
+            <input type="range" id="px1" min="-80" max="80" value="-40" oninput="draw1()">
+            <div class="cv">x = <span id="px1v">-0.40</span></div>
+          </div>
+          <div class="cg2">
+            <div class="cl">Point y</div>
+            <input type="range" id="py1" min="-80" max="80" value="60" oninput="draw1()">
+            <div class="cv">y = <span id="py1v">0.60</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <h3>📋 Examples of Convex (but not strictly convex) Functions</h3>
+    <table>
+      <thead><tr><th>f(x)</th><th>Domain</th><th>Why convex?</th><th>Flat regions?</th><th>∇²f</th></tr></thead>
+      <tbody>
+        <tr><td><span class="hl">|x|</span></td><td>ℝ</td><td>chord above by triangle ineq.</td><td>No (but not differentiable at 0)</td><td>N/A</td></tr>
+        <tr><td><span class="hl">max(0,x)</span></td><td>ℝ</td><td>max of two linear functions</td><td>Yes (x≤0 region is flat)</td><td>0 a.e.</td></tr>
+        <tr><td><span class="hl">‖x‖₁</span></td><td>ℝⁿ</td><td>sum of |xᵢ| (convex)</td><td>Yes (axes)</td><td>0 on each axis</td></tr>
+        <tr><td><span class="hl">max(f₁,f₂)</span></td><td>ℝⁿ</td><td>max of convex is convex</td><td>Possible</td><td>varies</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ S2: STRICTLY CONVEX ══════════════════════════════════════════════ -->
+<div id="s2" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">02</span> Strictly Convex</div>
+    <div class="section-desc">One strict inequality makes all the difference: the chord must lie <em>strictly above</em> the function (not touching except at endpoints), guaranteeing uniqueness of minimizers.</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="defn">
+        <p><strong>Definition</strong>: f is <strong>strictly convex</strong> if for all x ≠ y and λ ∈ (0,1):</p>
+        <div class="math">f(λx + (1-λ)y) <span class="o">&lt;</span> λf(x) + (1-λ)f(y)</div>
+        <p>If twice differentiable, a sufficient (not necessary) condition is:</p>
+        <div class="math">∇²f(x) <span class="o">≻</span> 0  (Hessian strictly positive definite)
+<span class="cm">// BUT ∇²f > 0 is NOT necessary — eˣ⁴ has ∇²f=0 at x=0</span></div>
+      </div>
+
+      <div class="prop">
+        <p><strong>What Strict Convexity Adds:</strong></p>
+        <ul style="color:var(--text2);font-size:13.5px;padding-left:18px;line-height:2.1;margin-top:6px">
+          <li><strong>Unique global minimizer</strong> (if it exists)</li>
+          <li>No flat regions in the objective — every step makes strict progress toward the unique minimum</li>
+          <li>Gradient method converges to a single point (not a set)</li>
+          <li>Still does NOT guarantee fast/linear convergence (need μ > 0)</li>
+        </ul>
+      </div>
+
+      <div class="card cp">
+        <h3>🔍 The Subtle Gap: Strict ≠ Strong</h3>
+        <p><span class="hlp">f(x) = x⁴</span> is strictly convex (unique minimum at 0) but <em>not</em> strongly convex. Near x=0, the curvature ∇²f = 12x² → 0, so there's no uniform quadratic lower bound. Gradient descent on x⁴ converges <em>sublinearly</em> — much slower than on x².</p>
+        <div class="math">
+          f(x) = x⁴:  ∇²f(x) = 12x²  <span class="cm">// → 0 near optimum</span>
+          <br>f(x) = x²:  ∇²f(x) = 2     <span class="cm">// uniform μ=2 everywhere</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz">
+        <div class="viz-title">Strict vs Non-Strict — Chord Gap Explorer</div>
+        <canvas id="c2" width="460" height="400"></canvas>
+        <div class="ctrls">
+          <div class="cg2">
+            <div class="cl">Function</div>
+            <select id="f2" onchange="draw2()">
+              <option value="sq">x² (strictly convex)</option>
+              <option value="x4">x⁴ (strictly, not strongly)</option>
+              <option value="exp">eˣ (strictly convex)</option>
+              <option value="abs">|x| (convex, NOT strictly)</option>
+              <option value="xlogx">x·log x (strictly convex)</option>
+            </select>
+          </div>
+          <div class="cg2">
+            <div class="cl">λ (chord param)</div>
+            <input type="range" id="lam2" min="5" max="95" value="40" oninput="draw2()">
+            <div class="cv">λ = <span id="lam2v">0.40</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <h3>📋 Strictly Convex Functions — with and without Strong Convexity</h3>
+    <table>
+      <thead><tr><th>f(x)</th><th>Strictly Convex?</th><th>Strongly Convex?</th><th>Issue near min</th></tr></thead>
+      <tbody>
+        <tr><td><span class="hlp">x²</span></td><td>✓ Yes</td><td>✓ Yes (μ=2)</td><td>None — ideal</td></tr>
+        <tr><td><span class="hlp">x⁴</span></td><td>✓ Yes</td><td>✗ No</td><td>∇²f→0 near 0, slow convergence</td></tr>
+        <tr><td><span class="hlp">eˣ</span></td><td>✓ Yes</td><td>✗ No (unbounded domain)</td><td>Asymmetric curvature</td></tr>
+        <tr><td><span class="hlp">x·log x − x</span></td><td>✓ Yes (x&gt;0)</td><td>✗ No</td><td>Curvature → 0 as x→∞</td></tr>
+        <tr><td><span class="hlr">max(0,x)</span></td><td>✗ No</td><td>✗ No</td><td>Flat on (−∞,0]</td></tr>
+        <tr><td><span class="hlr">|x|</span></td><td>✗ No</td><td>✗ No</td><td>Any convex combination on a line is on the function</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ S3: STRONGLY CONVEX ══════════════════════════════════════════════ -->
+<div id="s3" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">03</span> Strong Convexity</div>
+    <div class="section-desc">The gold standard for optimization: a uniform positive lower bound on curvature that enables linear (geometric) convergence rates.</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="defn">
+        <p><strong>Definition</strong>: f is <strong>μ-strongly convex</strong> (μ &gt; 0) if:</p>
+        <div class="math">
+          f(y) ≥ f(x) + ∇f(x)ᵀ(y-x) + <span class="v">(μ/2)</span>‖y-x‖²   ∀ x,y
+          <br><span class="cm">// equivalently: g(x) = f(x) − (μ/2)‖x‖² is convex</span>
+          <br><span class="cm">// equivalently: ∇²f(x) ⪰ μI  everywhere</span>
+          <br><span class="cm">// equivalently: D_f(y,x) ≥ (μ/2)‖y-x‖²</span>
+        </div>
+      </div>
+
+      <div class="prop">
+        <p><strong>What Strong Convexity Gives You:</strong></p>
+        <ul style="color:var(--text2);font-size:13.5px;padding-left:18px;line-height:2.1;margin-top:6px">
+          <li><strong>Linear (geometric) convergence</strong>: ‖xᵏ−x*‖² ≤ (1−μ/L)ᵏ‖x⁰−x*‖²</li>
+          <li>Unique global minimizer</li>
+          <li><strong>Condition number</strong> κ = L/μ controls speed — smaller is better</li>
+          <li>Strong duality: f* is (1/μ)-smooth (Fenchel duality)</li>
+          <li>Error bounds: ‖x−x*‖ ≤ (1/μ)‖∇f(x)‖ (gradient is a certificate)</li>
+        </ul>
+      </div>
+
+      <div class="viz" style="margin-top:4px">
+        <div class="viz-title">μ-strong convexity: quadratic lower bound</div>
+        <canvas id="c3b" width="460" height="260"></canvas>
+        <div class="ctrls">
+          <div class="cg2">
+            <div class="cl">μ (strong convexity)</div>
+            <input type="range" id="mu3" min="2" max="40" value="15" oninput="draw3b()">
+            <div class="cv">μ = <span id="mu3v">1.5</span></div>
+          </div>
+          <div class="cg2">
+            <div class="cl">L (smoothness)</div>
+            <input type="range" id="L3" min="5" max="80" value="30" oninput="draw3b()">
+            <div class="cv">L = <span id="L3v">3.0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz">
+        <div class="viz-title">Strong Convexity — Curvature Explorer</div>
+        <canvas id="c3" width="460" height="380"></canvas>
+        <div class="ctrls">
+          <div class="cg2">
+            <div class="cl">Function</div>
+            <select id="f3" onchange="draw3()">
+              <option value="sq">x² (μ=2, L=2)</option>
+              <option value="quad">½x²+x (μ=1, L=1)</option>
+              <option value="x4p">x⁴+x² (strongly cvx)</option>
+              <option value="logistic">log(1+eˣ) (NOT str.cvx)</option>
+              <option value="abs">|x| (NOT str.cvx)</option>
+            </select>
+          </div>
+          <div class="cg2">
+            <div class="cl">Base point x₀</div>
+            <input type="range" id="x03" min="-60" max="60" value="20" oninput="draw3()">
+            <div class="cv">x₀ = <span id="x03v">0.20</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S4: FUNCTION ZOO ══════════════════════════════════════════════════ -->
+<div id="s4" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">04</span> Function Zoo — All Three Types</div>
+    <div class="section-desc">An interactive gallery of 12 functions. Pick any function and instantly see which category it falls into, its curvature behavior, and why it matters for optimization.</div>
+  </div>
+
+  <div class="viz">
+    <div class="viz-title">
+      Function Explorer
+      <select id="zoo_fn" onchange="drawZoo()">
+        <option value="sq">x² — the benchmark</option>
+        <option value="x4">x⁴ — deceptively smooth</option>
+        <option value="abs">|x| — non-smooth convex</option>
+        <option value="relu">max(0,x) — ReLU</option>
+        <option value="huber">Huber loss</option>
+        <option value="logistic">log(1+eˣ) — logistic</option>
+        <option value="xlogx">x·log x — entropy</option>
+        <option value="exp">eˣ — exponential</option>
+        <option value="l2">½‖x‖² — ridge</option>
+        <option value="softplus">log(1+eˣ) — softplus</option>
+        <option value="cross_ent">−log x — cross-entropy term</option>
+        <option value="sq_plus_abs">x² + 0.5|x| — elastic net</option>
+      </select>
+    </div>
+    <canvas id="czoo" width="900" height="360" style="max-height:360px"></canvas>
+    <div id="zoo_info" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px"></div>
+  </div>
+</div>
+
+<!-- ══ S5: 2D LANDSCAPES ══════════════════════════════════════════════════ -->
+<div id="s5" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">05</span> 2D Loss Landscapes</div>
+    <div class="section-desc">See how different convexity types create fundamentally different 2D landscapes — and how gradient descent trajectories differ dramatically.</div>
+  </div>
+
+  <div class="viz">
+    <div class="viz-title">
+      2D Landscape + GD Trajectory
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="land_fn" onchange="resetLand()">
+          <option value="quad_iso">x²+y² (strongly cvx, isotropic)</option>
+          <option value="quad_aniso">x²+10y² (strongly cvx, anisotropic κ=10)</option>
+          <option value="abs2d">|x|+|y| (convex, non-smooth)</option>
+          <option value="l1_l2">x²+|y| (mixed: smooth+non-smooth)</option>
+          <option value="rosenbrock">Rosenbrock-like (non-convex!)</option>
+          <option value="x4y4">x⁴+y⁴ (strictly, not strongly)</option>
+        </select>
+        <button class="btn btn-run" onclick="animateLand()">▶ Run GD</button>
+        <button class="btn" onclick="resetLand()">↺ Reset</button>
+      </div>
+    </div>
+    <canvas id="c5" width="900" height="380" style="max-height:380px"></canvas>
+    <div class="ctrls">
+      <div class="cg2">
+        <div class="cl">Step size α</div>
+        <input type="range" id="alpha5" min="1" max="30" value="8" oninput="()=>{}">
+        <div class="cv">α = <span id="alpha5v">0.08</span></div>
+      </div>
+      <div id="land_info" style="flex:3;font-family:JetBrains Mono;font-size:11px;color:var(--text2);line-height:1.8"></div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);margin-top:10px;max-height:100px;overflow-y:auto" id="log5">Select a function and press ▶ Run GD…</div>
+  </div>
+</div>
+
+<!-- ══ S6: OPTIMIZATION IMPACT ═══════════════════════════════════════════ -->
+<div id="s6" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">06</span> Optimization Impact — Convergence Races</div>
+    <div class="section-desc">Same algorithm, same starting point — but different convexity types produce dramatically different convergence behavior.</div>
+  </div>
+
+  <div class="viz">
+    <div class="viz-title">Gradient Descent Convergence — Three Convexity Types</div>
+    <canvas id="c6" width="900" height="300" style="max-height:300px"></canvas>
+    <div class="ctrls">
+      <div class="cg2">
+        <div class="cl">Step size α</div>
+        <input type="range" id="alpha6" min="1" max="40" value="12" oninput="draw6()">
+        <div class="cv">α = <span id="alpha6v">0.12</span></div>
+      </div>
+      <div class="cg2">
+        <div class="cl">μ (strong convexity)</div>
+        <input type="range" id="mu6" min="2" max="40" value="10" oninput="draw6()">
+        <div class="cv">μ = <span id="mu6v">1.0</span></div>
+      </div>
+      <div class="cg2">
+        <div class="cl">Iterations T</div>
+        <input type="range" id="T6" min="20" max="300" value="100" oninput="draw6()">
+        <div class="cv">T = <span id="T6v">100</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card ca">
+      <h3>Convex — O(1/T)</h3>
+      <div class="math">error ≤ L·‖x⁰−x*‖² / (2T)</div>
+      <p>Sublinear: need 10× iterations for 10× accuracy. GD oscillates around the minimum, making slower and slower progress.</p>
+    </div>
+    <div class="card cp">
+      <h3>Strictly Convex — still O(1/T) in general</h3>
+      <div class="math">Unique minimum, but rate depends<br>on local curvature near x*</div>
+      <p>Unique solution is guaranteed, but without a uniform lower bound μ, convergence can still be arbitrarily slow near the minimum (e.g., x⁴).</p>
+    </div>
+    <div class="card cg">
+      <h3>Strongly Convex — O(ρᵀ) linear!</h3>
+      <div class="math">‖xᵏ−x*‖² ≤ (1−μ/L)ᵏ·‖x⁰−x*‖²</div>
+      <p>Each step reduces error by a fixed fraction (1−μ/L). Doubling accuracy costs only 1 extra iteration of log 2 / log(1/(1−μ/L)) steps.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S7: DL CONNECTIONS ═════════════════════════════════════════════════ -->
+<div id="s7" class="section">
+  <div class="section-header">
+    <div class="section-title"><span class="section-num">07</span> Deep Learning Connections</div>
+    <div class="section-desc">How the three types of convexity shape every aspect of modern deep learning — from loss functions to regularization to optimizer design.</div>
+  </div>
+
+  <div class="viz">
+    <div class="viz-title">Convexity Type of Common DL Loss Functions</div>
+    <canvas id="c7" width="900" height="280" style="max-height:280px"></canvas>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card ca">
+        <h3>🟦 Convex Losses (not strictly/strongly)</h3>
+        <div class="ai-badge">★ ML RELEVANCE</div>
+        <p><span class="tag ta">L1 Loss ‖ŷ−y‖₁</span> <span class="tag ta">Hinge Loss</span> <span class="tag ta">Max Margin</span></p>
+        <p style="margin-top:8px">These have flat regions (zero gradient away from the boundary). Subgradient methods needed. Sparse solutions emerge naturally. <strong>SVMs</strong> use hinge loss — convex but non-smooth leads to sparse support vectors.</p>
+      </div>
+
+      <div class="card cp">
+        <h3>🟪 Strictly Convex Losses</h3>
+        <div class="ai-badge">★ ML RELEVANCE</div>
+        <p><span class="tag tp">L2 Loss ½‖ŷ−y‖²</span> <span class="tag tp">Log Loss</span> <span class="tag tp">Cross-Entropy</span></p>
+        <p style="margin-top:8px">Cross-entropy −Σyᵢ log pᵢ is strictly convex in p (for fixed y). This guarantees a <strong>unique optimal probability distribution</strong>. Logistic regression (convex in weights) has a unique solution. But neural nets make this non-convex!</p>
+      </div>
+
+      <div class="card cg">
+        <h3>🟩 Strongly Convex via Regularization</h3>
+        <div class="ai-badge">★ ML RELEVANCE</div>
+        <p><span class="tag tg">L2 Reg + any loss</span> <span class="tag tg">Ridge Regression</span> <span class="tag tg">Weight Decay</span></p>
+        <p style="margin-top:8px">Adding <span class="hlg">λ/2·‖w‖²</span> to any convex loss makes it λ-strongly convex! This is why <strong>weight decay</strong> in DL is so powerful: it converts a merely convex problem (logistic, linear regression) into a strongly convex one, enabling linear convergence.</p>
+        <div class="math">L(w) + <span class="v">λ/2</span>‖w‖² is λ-strongly convex
+<span class="cm">// κ = (L + λ)/λ  condition number</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="viz">
+        <div class="viz-title">Effect of L2 Regularization on Convexity</div>
+        <canvas id="c7b" width="440" height="320"></canvas>
+        <div class="ctrls">
+          <div class="cg2">
+            <div class="cl">λ (weight decay)</div>
+            <input type="range" id="lam7" min="0" max="60" value="15" oninput="draw7b()">
+            <div class="cv">λ = <span id="lam7v">0.15</span></div>
+          </div>
+          <div class="cg2">
+            <div class="cl">Loss type</div>
+            <select id="loss7" onchange="draw7b()">
+              <option value="abs">L1 loss |w| (convex)</option>
+              <option value="x4">x⁴ loss (str. cvx)</option>
+              <option value="log">logistic (str. cvx, not str. cvx)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card co" style="margin-top:4px">
+        <h3>🎲 Non-Convex Neural Networks</h3>
+        <div class="ai-badge">★ ML RELEVANCE</div>
+        <p>Deep neural networks are <strong>never convex</strong> in their weights. But they exhibit <em>local</em> strong convexity near good minima, which is why:</p>
+        <ul style="color:var(--text2);font-size:13.5px;padding-left:18px;line-height:2;margin-top:6px">
+          <li><strong>SGD converges</strong> — locally, the loss behaves like strongly convex</li>
+          <li><strong>Flat minima</strong> generalize better — low local curvature (small effective μ)</li>
+          <li><strong>Sharpness / SAM</strong> — explicitly minimizes local Hessian eigenvalues (seeks small L)</li>
+          <li><strong>Batch norm</strong> — improves conditioning (reduces κ = L/μ)</li>
+          <li><strong>Residual connections</strong> — prevent degenerate flat directions in loss</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <h3>📊 Complete DL Cheat Sheet</h3>
+    <table>
+      <thead><tr><th>DL Concept</th><th>Convexity Type</th><th>Implication</th><th>Optimizer Choice</th></tr></thead>
+      <tbody>
+        <tr><td>Linear Regression</td><td><span class="hlg">Strongly convex (L2)</span></td><td>Unique solution, linear convergence</td><td>GD, Conjugate Gradient</td></tr>
+        <tr><td>Logistic Regression</td><td><span class="hlp">Strictly convex</span></td><td>Unique solution, sublinear GD</td><td>L-BFGS, Newton</td></tr>
+        <tr><td>Lasso Regression</td><td><span class="hl">Convex (not strict)</span></td><td>Many solutions, sparse preferred</td><td>ISTA, ADMM</td></tr>
+        <tr><td>SVM (hinge loss)</td><td><span class="hl">Convex, non-smooth</span></td><td>Sparse support vectors</td><td>SMO, subgradient</td></tr>
+        <tr><td>Neural Net + WD</td><td>Non-convex + locally str.cvx</td><td>Local minima, but flat ones generalize</td><td>Adam, SGD+momentum</td></tr>
+        <tr><td>Cross-Entropy</td><td><span class="hlp">Strictly convex in probs</span></td><td>Unique optimal distribution</td><td>SGD (non-cvx in weights)</td></tr>
+        <tr><td>Transformer Attn</td><td>Non-convex overall</td><td>Softmax step is convex sub-problem</td><td>Adam (adaptive L)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ── Utilities ──────────────────────────────────────────────────────────
+function show(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');btn.classList.add('active');
+  const draws={s0:drawS0,s1:draw1,s2:draw2,s3:()=>{draw3();draw3b()},s4:drawZoo,s5:resetLand,s6:draw6,s7:()=>{drawDLChart();draw7b()}};
+  if(draws[id])draws[id]();
+}
+const B3='#141720',B4='#1a1f2e',BD='#1e2535',BD2='#252d40';
+const A='#38bdf8',A2='#818cf8',A3='#34d399',A4='#fb923c',A5='#f472b6';
+const RED='#f87171',YEL='#fbbf24',T2='#8892a4',T3='#4a5568';
+function rgba(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgba(${r},${g},${b},${a})`}
+function soft(v,t){return Math.sign(v)*Math.max(Math.abs(v)-t,0)}
+
+// ── Grid helper ────────────────────────────────────────────────────────
+function makeAxes(ctx,pad,iW,iH,xRange,yRange){
+  ctx.strokeStyle=BD;ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad.t+iH*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke()}
+  const ay=pad.t+(1-(0-yRange[0])/(yRange[1]-yRange[0]))*iH;
+  if(ay>pad.t&&ay<pad.t+iH){ctx.strokeStyle=rgba(T2,0.3);ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(pad.l,ay);ctx.lineTo(pad.l+iW,ay);ctx.stroke()}
+  const ax=pad.l+(-xRange[0])/(xRange[1]-xRange[0])*iW;
+  if(ax>pad.l&&ax<pad.l+iW){ctx.strokeStyle=rgba(T2,0.3);ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(ax,pad.t);ctx.lineTo(ax,pad.t+iH);ctx.stroke()}
+}
+function makePx(pad,iW,iH,xRange,yRange){
+  return {
+    x:(v)=>pad.l+(v-xRange[0])/(xRange[1]-xRange[0])*iW,
+    y:(v)=>pad.t+(1-Math.min(Math.max((v-yRange[0])/(yRange[1]-yRange[0]),0),1.05))*iH,
+    safe:(v)=>isFinite(v)&&v>=yRange[0]-0.5&&v<=yRange[1]+0.5
+  };
+}
+
+// ── S0: Spectrum ─────────────────────────────────────────────────────
+function drawS0(){
+  const cv=document.getElementById('c0'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+  const third=W/3,pad=30;
+
+  const fns=[
+    {f:x=>Math.abs(x),color:A,label:'|x| (convex)',cat:'Convex',sub:'chord touches fn',note:'flat gradient = 0'},
+    {f:x=>x*x*x*x/4,color:A2,label:'x⁴/4 (strict)',cat:'Strictly Convex',sub:'unique min, no flat',note:'curvature→0 at 0'},
+    {f:x=>x*x,color:A3,label:'x² (strong)',cat:'Strongly Convex',sub:'μ=2 everywhere',note:'linear convergence'},
+  ];
+
+  fns.forEach(({f,color,label,cat,sub,note},ci)=>{
+    const x0=ci*third,w=third;
+    const xRange=[-2,2];
+    const vals=[];for(let i=0;i<=100;i++){const x=-2+i/50;vals.push(f(x))}
+    const maxV=Math.max(...vals),yRange=[0,maxV];
+    const p=makePx({l:x0+pad,r:0,t:pad,b:35},w-2*pad,H-pad-35,xRange,yRange);
+
+    // Background fill
+    ctx.fillStyle=rgba(color,0.04);ctx.fillRect(x0,0,w,H);
+
+    // Function curve
+    ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();let s=false;
+    for(let i=0;i<=200;i++){
+      const x=xRange[0]+i/200*(xRange[1]-xRange[0]);const v=f(x);
+      if(!p.safe(v)){s=false;continue}
+      s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+    }
+    ctx.stroke();
+
+    // Chord example
+    const xa=-1.2,xb=1.4,lam=0.4;
+    const xm=lam*xa+(1-lam)*xb;
+    const chord=lam*f(xa)+(1-lam)*f(xb);
+    const actual=f(xm);
+    ctx.strokeStyle=rgba(color,.5);ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(p.x(xa),p.y(f(xa)));ctx.lineTo(p.x(xb),p.y(f(xb)));ctx.stroke();ctx.setLineDash([]);
+
+    // Gap marker
+    if(chord>actual+0.01){
+      ctx.strokeStyle=YEL;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(p.x(xm),p.y(chord));ctx.lineTo(p.x(xm),p.y(actual));ctx.stroke();
+    }
+
+    // Min point
+    ctx.beginPath();ctx.arc(p.x(0),p.y(f(0)),5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+
+    // Label
+    ctx.fillStyle=color;ctx.font='600 12px Syne,sans-serif';ctx.textAlign='center';
+    ctx.fillText(cat,x0+w/2,H-18);
+    ctx.fillStyle=T2;ctx.font='10px JetBrains Mono';
+    ctx.fillText(label,x0+w/2,H-6);
+    ctx.fillStyle=rgba(color,.7);ctx.font='10px JetBrains Mono';
+    ctx.fillText(sub,x0+w/2,pad+16);
+    ctx.textAlign='left';
+
+    // Divider
+    if(ci>0){ctx.strokeStyle=BD2;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,H);ctx.stroke()}
+  });
+}
+
+// ── S1: Convex – Chord ─────────────────────────────────────────────────
+function getF1(type){
+  switch(type){
+    case 'abs':return x=>Math.abs(x);
+    case 'max':return x=>Math.max(0,x);
+    case 'sq': return x=>x*x;
+    case 'flat':return x=>Math.max(0,x-1)+Math.max(0,-x-1);
+    case 'piecewise':return x=>{if(x<-1)return -x-1;if(x<0)return 0.5*x*x;if(x<1)return 0;return x-1};
+  }
+}
+function draw1(){
+  const cv=document.getElementById('c1'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const f=getF1(document.getElementById('f1').value);
+  const xv=parseInt(document.getElementById('px1').value)/100*2;
+  const yv=parseInt(document.getElementById('py1').value)/100*2;
+  document.getElementById('px1v').textContent=xv.toFixed(2);
+  document.getElementById('py1v').textContent=yv.toFixed(2);
+
+  const xRange=[-2.2,2.2];
+  const vals=[];for(let i=0;i<=200;i++){const x=-2.2+i/200*4.4;const v=f(x);if(isFinite(v))vals.push(v)}
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  const yRange=[minV-(maxV-minV)*0.1,maxV+(maxV-minV)*0.35];
+  const pad={l:45,r:20,t:25,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const p=makePx(pad,iW,iH,xRange,yRange);
+
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+  makeAxes(ctx,pad,iW,iH,xRange,yRange);
+
+  // Chord
+  const lam=0.5;
+  const xm=lam*xv+(1-lam)*yv;
+  const chord=lam*f(xv)+(1-lam)*f(yv);
+  const actual=f(xm);
+
+  // Shaded chord region
+  ctx.fillStyle=rgba(A,0.06);
+  ctx.beginPath();
+  ctx.moveTo(p.x(xv),p.y(f(xv)));ctx.lineTo(p.x(yv),p.y(f(yv)));
+  // trace back along function
+  for(let i=100;i>=0;i--){
+    const x=xv+i/100*(yv-xv);const v=f(x);
+    if(p.safe(v))ctx.lineTo(p.x(x),p.y(v));
+  }
+  ctx.closePath();ctx.fill();
+
+  // Chord line
+  ctx.strokeStyle=rgba(A4,0.8);ctx.lineWidth=2;ctx.setLineDash([6,4]);
+  ctx.beginPath();ctx.moveTo(p.x(xv),p.y(f(xv)));ctx.lineTo(p.x(yv),p.y(f(yv)));ctx.stroke();ctx.setLineDash([]);
+
+  // f(x) curve
+  ctx.strokeStyle=A;ctx.lineWidth=2.5;ctx.beginPath();let s=false;
+  for(let i=0;i<=300;i++){
+    const x=xRange[0]+i/300*(xRange[1]-xRange[0]);const v=f(x);
+    if(!p.safe(v)){s=false;continue}
+    s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+  }
+  ctx.stroke();
+
+  // Midpoint comparison
+  const gap=chord-actual;
+  ctx.beginPath();ctx.arc(p.x(xm),p.y(chord),5,0,Math.PI*2);ctx.fillStyle=A4;ctx.fill();
+  ctx.beginPath();ctx.arc(p.x(xm),p.y(actual),5,0,Math.PI*2);ctx.fillStyle=A3;ctx.fill();
+
+  if(Math.abs(gap)>0.001){
+    ctx.strokeStyle=YEL;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(p.x(xm),p.y(chord));ctx.lineTo(p.x(xm),p.y(actual));ctx.stroke();
+    ctx.fillStyle=YEL;ctx.font='10px JetBrains Mono';
+    ctx.fillText(`gap=${gap.toFixed(3)}`,p.x(xm)+6,( p.y(chord)+p.y(actual))/2+4);
+  }
+
+  // x,y endpoints
+  [[xv,A4,'x'],[yv,A,'y']].forEach(([v,col,lbl])=>{
+    const fv=f(v);if(!p.safe(fv))return;
+    ctx.beginPath();ctx.arc(p.x(v),p.y(fv),5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle=col;ctx.font='11px JetBrains Mono';ctx.fillText(lbl,p.x(v)+6,p.y(fv)-4);
+  });
+
+  // Labels
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=A;ctx.font='11px JetBrains Mono';ctx.fillText('f(x)',pad.l+4,pad.t+14);
+  ctx.fillStyle=A4;ctx.fillText('chord',pad.l+4,pad.t+28);
+  ctx.fillStyle=gap>=0?A3:RED;ctx.font='11px JetBrains Mono';
+  ctx.fillText(gap>=0?'✓ chord ≥ f(midpoint)':'✗ NOT convex!',pad.l+4,H-8);
+}
+
+// ── S2: Strict – Chord gap ─────────────────────────────────────────────
+function getF2(type){
+  switch(type){
+    case 'sq':   return {f:x=>x*x, df:x=>2*x, name:'x²', strict:true, strong:true};
+    case 'x4':   return {f:x=>x*x*x*x/4, df:x=>x*x*x, name:'x⁴/4', strict:true, strong:false};
+    case 'exp':  return {f:x=>Math.exp(x), df:x=>Math.exp(x), name:'eˣ', strict:true, strong:false};
+    case 'abs':  return {f:x=>Math.abs(x), df:x=>Math.sign(x)||0, name:'|x|', strict:false, strong:false};
+    case 'xlogx':return {f:x=>x>0?x*Math.log(x):0, df:x=>x>0?Math.log(x)+1:0, name:'x·log x', strict:true, strong:false};
+  }
+}
+function draw2(){
+  const cv=document.getElementById('c2'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const lam=parseInt(document.getElementById('lam2').value)/100;
+  document.getElementById('lam2v').textContent=lam.toFixed(2);
+  const info=getF2(document.getElementById('f2').value);
+  const {f,name,strict,strong}=info;
+
+  const xRange=[-2,2];
+  const vals=[];
+  for(let i=0;i<=200;i++){const x=xRange[0]+i/200*(xRange[1]-xRange[0]);const v=f(x);if(isFinite(v)&&v<20)vals.push(v)}
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  const yRange=[minV-(maxV-minV)*0.08,maxV+(maxV-minV)*0.35];
+  const pad={l:45,r:20,t:25,b:80};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const p=makePx(pad,iW,iH,xRange,yRange);
+
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+  makeAxes(ctx,pad,iW,iH,xRange,yRange);
+
+  // Test multiple chords at different λ
+  const xa=-1.5,xb=1.2;
+  const gaps=[];
+  for(let l=0.05;l<0.96;l+=0.05){
+    const xm=l*xa+(1-l)*xb;
+    const chord=l*f(xa)+(1-l)*f(xb);
+    const actual=f(xm);
+    gaps.push({l,xm,chord,actual,gap:chord-actual});
+  }
+
+  // Current λ
+  const xm=lam*xa+(1-lam)*xb;
+  const chord=lam*f(xa)+(1-lam)*f(xb);
+  const actual=f(xm);
+  const gap=chord-actual;
+
+  // Shaded chord
+  ctx.fillStyle=rgba(strict?A2:RED,0.06);
+  ctx.beginPath();ctx.moveTo(p.x(xa),p.y(f(xa)));ctx.lineTo(p.x(xb),p.y(f(xb)));
+  for(let i=100;i>=0;i--){
+    const x=xa+i/100*(xb-xa);const v=f(x);if(p.safe(v))ctx.lineTo(p.x(x),p.y(v));
+  }
+  ctx.closePath();ctx.fill();
+
+  // Chord
+  ctx.strokeStyle=rgba(A4,.7);ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(p.x(xa),p.y(f(xa)));ctx.lineTo(p.x(xb),p.y(f(xb)));ctx.stroke();ctx.setLineDash([]);
+
+  // Curve
+  ctx.strokeStyle=strict?A2:RED;ctx.lineWidth=2.5;ctx.beginPath();let s=false;
+  for(let i=0;i<=300;i++){
+    const x=xRange[0]+i/300*(xRange[1]-xRange[0]);const v=f(x);
+    if(!p.safe(v)){s=false;continue}
+    s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+  }
+  ctx.stroke();
+
+  // Gap dots along chord
+  gaps.forEach(({xm:xm2,chord:c,actual:a,gap:g})=>{
+    if(!p.safe(c)||!p.safe(a))return;
+    ctx.beginPath();ctx.arc(p.x(xm2),p.y(c),2,0,Math.PI*2);
+    ctx.fillStyle=g>0.001?rgba(A3,.5):g<-0.001?rgba(RED,.5):rgba(T2,.4);ctx.fill();
+  });
+
+  // Current λ gap
+  if(p.safe(chord)&&p.safe(actual)){
+    const col=gap>0.001?A3:gap<-0.001?RED:YEL;
+    ctx.strokeStyle=col;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(p.x(xm),p.y(chord));ctx.lineTo(p.x(xm),p.y(actual));ctx.stroke();
+    ctx.beginPath();ctx.arc(p.x(xm),p.y(chord),5,0,Math.PI*2);ctx.fillStyle=A4;ctx.fill();
+    ctx.beginPath();ctx.arc(p.x(xm),p.y(actual),5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle=col;ctx.font='11px JetBrains Mono';
+    ctx.fillText(`chord−f(midpoint) = ${gap.toFixed(4)}`,pad.l+4,H-60);
+  }
+
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=strict?A2:RED;ctx.font='600 12px JetBrains Mono';ctx.fillText(name,pad.l+4,pad.t+14);
+  const cats=[strict&&strong?'✓ Strongly Convex':strict?'✓ Strictly Convex (not strongly)':'✗ Not Strictly Convex'];
+  ctx.fillStyle=strict?A3:RED;ctx.font='11px JetBrains Mono';ctx.fillText(cats[0],pad.l+4,H-44);
+  ctx.fillStyle=T2;ctx.font='10px JetBrains Mono';
+  ctx.fillText(strict?'All chord gaps > 0  (gap shown = 0 only when ∇²f=0 somewhere)':'Some chord gaps = 0  → NOT strictly convex',pad.l+4,H-24);
+}
+
+// ── S3: Strong Convexity ──────────────────────────────────────────────
+function getF3(type){
+  switch(type){
+    case 'sq':      return {f:x=>x*x,df:x=>2*x,ddf:x=>2,name:'x²',mu:2,L:2};
+    case 'quad':    return {f:x=>0.5*x*x+x,df:x=>x+1,ddf:x=>1,name:'½x²+x',mu:1,L:1};
+    case 'x4p':     return {f:x=>x*x*x*x+x*x,df:x=>4*x*x*x+2*x,ddf:x=>12*x*x+2,name:'x⁴+x²',mu:2,L:null};
+    case 'logistic':return {f:x=>Math.log(1+Math.exp(x)),df:x=>1/(1+Math.exp(-x)),ddf:x=>{const s=1/(1+Math.exp(-x));return s*(1-s)},name:'log(1+eˣ)',mu:0,L:0.25};
+    case 'abs':     return {f:x=>Math.abs(x),df:x=>Math.sign(x)||0,ddf:x=>0,name:'|x|',mu:0,L:null};
+  }
+}
+function draw3(){
+  const cv=document.getElementById('c3'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const x0=parseInt(document.getElementById('x03').value)/100*2;
+  document.getElementById('x03v').textContent=x0.toFixed(2);
+  const info=getF3(document.getElementById('f3').value);
+  const {f,df,name,mu,L}=info;
+
+  const xRange=[-2.5,2.5];
+  const vals=[];
+  for(let i=0;i<=200;i++){const x=xRange[0]+i/200*5;const v=f(x);if(isFinite(v)&&v<15)vals.push(v)}
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  const yRange=[minV-(maxV-minV)*0.1,maxV+(maxV-minV)*0.35];
+  const pad={l:45,r:20,t:25,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const p=makePx(pad,iW,iH,xRange,yRange);
+
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+  makeAxes(ctx,pad,iW,iH,xRange,yRange);
+
+  const fx0=f(x0),dfx0=df(x0);
+
+  // Tangent line
+  ctx.strokeStyle=rgba(A3,.5);ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();let s=false;
+  for(let i=0;i<=200;i++){
+    const x=xRange[0]+i/200*(xRange[1]-xRange[0]);
+    const v=fx0+dfx0*(x-x0);
+    if(!p.safe(v)){s=false;continue}
+    s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+  }
+  ctx.stroke();ctx.setLineDash([]);
+
+  // Strong convexity lower bound: f(x0)+df(x0)*(x-x0)+(mu/2)*(x-x0)²
+  if(mu>0){
+    ctx.strokeStyle=rgba(A3,.7);ctx.lineWidth=1.5;
+    ctx.beginPath();s=false;
+    for(let i=0;i<=200;i++){
+      const x=xRange[0]+i/200*(xRange[1]-xRange[0]);
+      const v=fx0+dfx0*(x-x0)+(mu/2)*(x-x0)*(x-x0);
+      if(!p.safe(v)){s=false;continue}
+      s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+    }
+    ctx.stroke();
+    ctx.fillStyle=rgba(A3,.12);
+    ctx.beginPath();s=false;
+    for(let i=0;i<=200;i++){
+      const x=xRange[0]+i/200*(xRange[1]-xRange[0]);
+      const v=fx0+dfx0*(x-x0)+(mu/2)*(x-x0)*(x-x0);
+      if(!p.safe(v)){s=false;continue}
+      s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+    }
+    for(let i=200;i>=0;i--){
+      const x=xRange[0]+i/200*(xRange[1]-xRange[0]);
+      const v=fx0+dfx0*(x-x0);
+      if(p.safe(v))ctx.lineTo(p.x(x),p.y(v));
+    }
+    ctx.closePath();ctx.fill();
+  }
+
+  // Main curve
+  const col=mu>0?A3:mu===0&&info.name!=='|x|'?A2:RED;
+  ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();s=false;
+  for(let i=0;i<=300;i++){
+    const x=xRange[0]+i/300*(xRange[1]-xRange[0]);const v=f(x);
+    if(!p.safe(v)){s=false;continue}
+    s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+  }
+  ctx.stroke();
+
+  // Base point
+  ctx.beginPath();ctx.arc(p.x(x0),p.y(fx0),5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=col;ctx.font='11px JetBrains Mono';ctx.fillText(name,pad.l+4,pad.t+14);
+  ctx.fillStyle=T2;ctx.font='10px JetBrains Mono';
+  ctx.fillText(`μ = ${mu>0?mu:'0 (NOT str.cvx)'}  L = ${L??'∞ (locally unbounded)'}`,pad.l+4,H-8);
+  if(mu>0){ctx.fillStyle=rgba(A3,.8);ctx.fillText('green shading = quadratic lower bound region',pad.l+4,H-22)}
+}
+
+function draw3b(){
+  const cv=document.getElementById('c3b'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const mu=parseInt(document.getElementById('mu3').value)/10;
+  const L=parseInt(document.getElementById('L3').value)/10;
+  document.getElementById('mu3v').textContent=mu.toFixed(1);
+  document.getElementById('L3v').textContent=L.toFixed(1);
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+
+  const pad={l:50,r:20,t:25,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const xRange=[-2,2],yRange=[-0.2,L*2.2];
+  const p=makePx(pad,iW,iH,xRange,yRange);
+  makeAxes(ctx,pad,iW,iH,xRange,yRange);
+
+  // At x0=0: lower bound (mu/2)x², upper bound (L/2)x², f is between
+  ctx.fillStyle=rgba(A3,.07);ctx.beginPath();
+  for(let i=0;i<=100;i++){const x=-2+i/50;ctx.lineTo?ctx.lineTo(p.x(x),p.y((mu/2)*x*x)):(ctx.moveTo(p.x(x),p.y((mu/2)*x*x)))}
+  for(let i=100;i>=0;i--){const x=-2+i/50;ctx.lineTo(p.x(x),p.y(0))}
+  ctx.closePath();ctx.fill();
+
+  ctx.fillStyle=rgba(A,.07);ctx.beginPath();
+  for(let i=0;i<=100;i++){const x=-2+i/50;ctx.lineTo?ctx.lineTo(p.x(x),p.y((L/2)*x*x)):(ctx.moveTo(p.x(x),p.y((L/2)*x*x)))}
+  for(let i=100;i>=0;i--){const x=-2+i/50;ctx.lineTo(p.x(x),p.y((mu/2)*x*x))}
+  ctx.closePath();ctx.fill();
+
+  // Lower bound
+  ctx.strokeStyle=A3;ctx.lineWidth=2;ctx.beginPath();let s=false;
+  for(let i=0;i<=200;i++){const x=-2+i/100;const v=(mu/2)*x*x;if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+  ctx.stroke();
+  // Upper bound
+  ctx.strokeStyle=A;ctx.lineWidth=2;ctx.beginPath();s=false;
+  for(let i=0;i<=200;i++){const x=-2+i/100;const v=(L/2)*x*x;if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+  ctx.stroke();
+  // f between: use (mu+L)/4 * x²
+  const avgL=(mu+L)/2;
+  ctx.strokeStyle=A4;ctx.lineWidth=2.5;ctx.beginPath();s=false;
+  for(let i=0;i<=200;i++){const x=-2+i/100;const v=avgL/2*x*x;if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+  ctx.stroke();
+
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=A3;ctx.font='10px JetBrains Mono';ctx.fillText(`lower bound: (μ/2)x² = (${mu.toFixed(1)}/2)x²`,pad.l+4,pad.t+14);
+  ctx.fillStyle=A;ctx.fillText(`upper bound: (L/2)x² = (${L.toFixed(1)}/2)x²`,pad.l+4,pad.t+28);
+  ctx.fillStyle=A4;ctx.fillText(`f sandwiched between    κ = L/μ = ${(L/mu).toFixed(2)}`,pad.l+4,pad.t+42);
+  ctx.fillStyle=T2;ctx.font='10px JetBrains Mono';ctx.fillText('convergence rate: (1−μ/L)ᵏ = '+((1-mu/L)).toFixed(3)+'ᵏ per step',pad.l+4,H-8);
+}
+
+// ── S4: Zoo ───────────────────────────────────────────────────────────
+const ZOO={
+  sq:{f:x=>x*x,ddf:x=>2,name:'x²',strict:true,strong:true,mu:'2',L:'2',domain:[-2.5,2.5],note:'The benchmark. Constant curvature everywhere.',dl:'Ridge regression, weight decay (per coordinate)'},
+  x4:{f:x=>x*x*x*x/4,ddf:x=>3*x*x,name:'x⁴/4',strict:true,strong:false,mu:'0 (→0 at x=0)',L:'∞',domain:[-2,2],note:'Curvature ∇²f=3x² → 0 near the minimum. GD slows dramatically near x=0.',dl:'Not common. Illustrates why strictly convex ≠ fast convergence.'},
+  abs:{f:x=>Math.abs(x),ddf:x=>0,name:'|x|',strict:false,strong:false,mu:'N/A',L:'N/A',domain:[-2.5,2.5],note:'Non-smooth at 0. Chord lies exactly ON the function along x=0.',dl:'L1 loss, LASSO regularization, MAE. Non-differentiable → subgradient methods.'},
+  relu:{f:x=>Math.max(0,x),ddf:x=>0,name:'max(0,x)',strict:false,strong:false,mu:'N/A',L:'N/A',domain:[-2.5,2.5],note:'Flat for x≤0. Infinite minimizers on x≤0. Convex but not strictly.',dl:'ReLU activation. Not used as loss (non-injective). Used for sparsity.'},
+  huber:{f:x=>{const d=1;return Math.abs(x)<=d?0.5*x*x:d*(Math.abs(x)-0.5*d)},ddf:x=>Math.abs(x)<=1?1:0,name:'Huber',strict:false,strong:false,mu:'0',L:'1',domain:[-3,3],note:'Quadratic near 0, linear in tails. Smooth everywhere. L-smooth but not strongly convex.',dl:'Huber loss (robust regression), SmoothL1Loss in PyTorch. Less sensitive to outliers.'},
+  logistic:{f:x=>Math.log(1+Math.exp(x)),ddf:x=>{const s=1/(1+Math.exp(-x));return s*(1-s)},name:'log(1+eˣ)',strict:true,strong:false,mu:'0 (→0)',L:'0.25',domain:[-4,4],note:'Strictly convex (∇²f>0 everywhere) but not strongly: curvature→0 as x→±∞.',dl:'Logistic regression loss, binary cross-entropy. Most important loss in ML.'},
+  xlogx:{f:x=>x>0?x*Math.log(x):0,ddf:x=>x>0?1/x:0,name:'x·log x',strict:true,strong:false,mu:'0',L:'∞',domain:[0.01,3],note:'Strictly convex on ℝ₊. 1/x curvature → ∞ near 0, → 0 as x→∞.',dl:'Negative entropy, KL divergence. Mirror descent with this h gives entropic MD.'},
+  exp:{f:x=>Math.exp(x),ddf:x=>Math.exp(x),name:'eˣ',strict:true,strong:false,mu:'0',L:'∞',domain:[-2.5,2],note:'Strictly convex everywhere, but curvature eˣ → 0 as x→−∞. Unbounded.',dl:'Exponential loss (AdaBoost), partition function in energy-based models.'},
+  l2:{f:x=>0.5*x*x,ddf:x=>1,name:'½x²',strict:true,strong:true,mu:'1',L:'1',domain:[-2.5,2.5],note:'Same as x² but scaled. μ=L=1 means κ=1: perfect conditioning!',dl:'MSE loss, L2 regularization, weight decay. Best-conditioned of all.'},
+  softplus:{f:x=>Math.log(1+Math.exp(x)),ddf:x=>{const s=1/(1+Math.exp(-x));return s*(1-s)},name:'softplus',strict:true,strong:false,mu:'0',L:'0.25',domain:[-4,4],note:'Smooth approximation of ReLU. Strictly convex. Not strongly convex.',dl:'Smooth ReLU alternative, VAE reparameterization, Gaussian log-likelihood.'},
+  cross_ent:{f:x=>x>0?-Math.log(x):Infinity,ddf:x=>x>0?1/(x*x):0,name:'−log x',strict:true,strong:false,mu:'0',L:'∞',domain:[0.05,3],note:'Per-sample cross-entropy term. Strictly convex on ℝ₊. 1/x² curvature.',dl:'Cross-entropy loss, negative log-likelihood, MLE objective. Foundation of modern DL.'},
+  sq_plus_abs:{f:x=>x*x+0.5*Math.abs(x),ddf:x=>2,name:'x²+½|x|',strict:true,strong:true,mu:'2',L:'2',domain:[-2,2],note:'Strongly convex (x² part) plus non-smooth (|x| part). Both combined.',dl:'Elastic net regularization. Gets benefits of both L1 (sparsity) and L2 (conditioning).'},
+};
+
+function drawZoo(){
+  const cv=document.getElementById('czoo'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const key=document.getElementById('zoo_fn').value;
+  const fn=ZOO[key];
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+
+  const split=W*0.55;
+  // Left: function plot
+  {
+    const dom=fn.domain;
+    const vals=[];
+    for(let i=0;i<=200;i++){const x=dom[0]+i/200*(dom[1]-dom[0]);const v=fn.f(x);if(isFinite(v)&&v<50)vals.push(v)}
+    const minV=Math.min(...vals),maxV=Math.max(...vals);
+    const yRange=[minV-(maxV-minV)*0.1,maxV+(maxV-minV)*0.3];
+    const pad={l:45,r:20,t:30,b:35};
+    const iW=split-pad.l-pad.r,iH=H-pad.t-pad.b;
+    const p=makePx(pad,iW,iH,dom,yRange);
+
+    makeAxes(ctx,pad,iW,iH,dom,yRange);
+
+    const col=fn.strong?A3:fn.strict?A2:fn.mu==='N/A'?A4:A;
+    ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();let s=false;
+    for(let i=0;i<=400;i++){
+      const x=dom[0]+i/400*(dom[1]-dom[0]);const v=fn.f(x);
+      if(!p.safe(v)){s=false;continue}
+      s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true;
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+    ctx.fillStyle=col;ctx.font='600 14px Syne,sans-serif';ctx.fillText(fn.name,pad.l+6,pad.t+18);
+
+    // Curvature plot below (mini)
+    const cPad={l:pad.l,r:pad.r,t:H*0.62,b:H-8};
+    const cH=cPad.b-cPad.t;
+    const ddfVals=[];
+    for(let i=0;i<=200;i++){const x=dom[0]+i/200*(dom[1]-dom[0]);const v=fn.ddf(x);if(isFinite(v)&&v<50)ddfVals.push(v)}
+    const maxD=Math.max(...ddfVals,0.01);
+    ctx.strokeStyle=rgba(A4,.6);ctx.lineWidth=1.5;ctx.beginPath();s=false;
+    for(let i=0;i<=200;i++){
+      const x=dom[0]+i/200*(dom[1]-dom[0]);const v=fn.ddf(x);
+      if(!isFinite(v)||v<0||v>maxD*1.1){s=false;continue}
+      const cpx=pad.l+(x-dom[0])/(dom[1]-dom[0])*iW;
+      const cpy=cPad.t+(1-v/maxD)*cH;
+      s?ctx.lineTo(cpx,cpy):ctx.moveTo(cpx,cpy);s=true;
+    }
+    ctx.stroke();
+    ctx.fillStyle=A4;ctx.font='10px JetBrains Mono';ctx.fillText('∇²f(x) = curvature',pad.l+4,cPad.t+12);
+    ctx.strokeStyle=rgba(BD2,.8);ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(pad.l,cPad.t);ctx.lineTo(pad.l+iW,cPad.t);ctx.stroke();
+  }
+
+  // Divider
+  ctx.strokeStyle=BD2;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(split,0);ctx.lineTo(split,H);ctx.stroke();
+
+  // Right: info panel
+  {
+    const rx=split+20,ry0=30;
+    const col=fn.strong?A3:fn.strict?A2:A4;
+
+    // Badges
+    const badges=[
+      {label:'CONVEX',active:true,color:A},
+      {label:'STRICTLY CONVEX',active:fn.strict,color:A2},
+      {label:'STRONGLY CONVEX',active:fn.strong,color:A3},
+    ];
+    badges.forEach(({label,active,color},i)=>{
+      const bx=rx,by=ry0+i*38;
+      ctx.fillStyle=active?rgba(color,.15):rgba(T3,.1);
+      ctx.strokeStyle=active?color:rgba(T3,.3);
+      ctx.lineWidth=active?1.5:1;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,W-split-30,30,6);else ctx.rect(bx,by,W-split-30,30);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle=active?color:T3;ctx.font=`${active?'600 ':''}11px JetBrains Mono`;ctx.textAlign='center';
+      ctx.fillText((active?'✓ ':'✗ ')+label,rx+(W-split-30)/2,by+20);ctx.textAlign='left';
+    });
+
+    const infoY=ry0+3*38+20;
+    [[`μ = ${fn.mu}`,A3],[`L = ${fn.L}`,A],[`κ = L/μ = ${fn.strong&&fn.mu!=='0'?parseFloat(fn.L)/parseFloat(fn.mu):'∞'}`,A4]].forEach(([txt,col2],i)=>{
+      ctx.fillStyle=col2;ctx.font='11px JetBrains Mono';
+      ctx.fillText(txt,rx,infoY+i*18);
+    });
+
+    // Note
+    const noteY=infoY+65;
+    ctx.fillStyle=T2;ctx.font='11px Inter,sans-serif';
+    const words=fn.note.split(' ');let line='',lineY=noteY;
+    const maxW=W-split-30;
+    words.forEach(w=>{
+      const test=line+w+' ';
+      if(ctx.measureText(test).width>maxW&&line){
+        ctx.fillText(line,rx,lineY);line=w+' ';lineY+=16;
+      }else line=test;
+    });
+    if(line)ctx.fillText(line,rx,lineY);
+
+    // DL
+    lineY+=30;
+    ctx.fillStyle=A3;ctx.font='10px JetBrains Mono';ctx.fillText('★ DL Connection:',rx,lineY);lineY+=16;
+    ctx.fillStyle=T2;ctx.font='11px Inter,sans-serif';
+    const dlWords=fn.dl.split(' ');line='';
+    dlWords.forEach(w=>{
+      const test=line+w+' ';
+      if(ctx.measureText(test).width>maxW&&line){
+        ctx.fillText(line,rx,lineY);line=w+' ';lineY+=16;
+      }else line=test;
+    });
+    if(line)ctx.fillText(line,rx,lineY);
+  }
+}
+
+// ── S5: 2D Landscapes ─────────────────────────────────────────────────
+let landTimer=null;
+const LANDS={
+  quad_iso:{f:(x,y)=>x*x+y*y,gx:(x,y)=>2*x,gy:(x,y)=>2*y,xstar:[0,0],info:'Strongly convex, κ=1. Perfect circle contours. GD converges directly.'},
+  quad_aniso:{f:(x,y)=>x*x+10*y*y,gx:(x,y)=>2*x,gy:(x,y)=>20*y,xstar:[0,0],info:'Strongly convex, κ=10. Ellipse contours. GD zig-zags along narrow valley.'},
+  abs2d:{f:(x,y)=>Math.abs(x)+Math.abs(y),gx:(x,y)=>Math.sign(x)||0,gy:(x,y)=>Math.sign(y)||0,xstar:[0,0],info:'Convex, non-smooth. Diamond contours. Many solutions on axes.'},
+  l1_l2:{f:(x,y)=>x*x+Math.abs(y),gx:(x,y)=>2*x,gy:(x,y)=>Math.sign(y)||0,xstar:[0,0],info:'Mixed: smooth in x, non-smooth in y. L2+L1 composite.'},
+  rosenbrock:{f:(x,y)=>100*(y-x*x)*(y-x*x)+(1-x)*(1-x),gx:(x,y)=>-400*x*(y-x*x)-2*(1-x),gy:(x,y)=>200*(y-x*x),xstar:[1,1],info:'NON-CONVEX! Banana-shaped valley. Illustrates why DL is hard.'},
+  x4y4:{f:(x,y)=>x*x*x*x/4+y*y*y*y/4,gx:(x,y)=>x*x*x,gy:(x,y)=>y*y*y,xstar:[0,0],info:'Strictly convex, NOT strongly. Square-ish contours. Slow convergence near 0.'},
+};
+
+function resetLand(){
+  if(landTimer)clearTimeout(landTimer);
+  drawLandCanvas([]);
+  document.getElementById('log5').textContent='Select a function and press ▶ Run GD…';
+  document.getElementById('alpha5v').textContent=(parseInt(document.getElementById('alpha5').value)/100).toFixed(2);
+  const key=document.getElementById('land_fn').value;
+  document.getElementById('land_info').innerHTML=`<span style="color:var(--text2);font-size:11px">${LANDS[key].info}</span>`;
+}
+
+function animateLand(){
+  if(landTimer)clearTimeout(landTimer);
+  const alpha=parseInt(document.getElementById('alpha5').value)/100;
+  document.getElementById('alpha5v').textContent=alpha.toFixed(2);
+  const key=document.getElementById('land_fn').value;
+  const fn=LANDS[key];
+  const log=document.getElementById('log5');log.textContent='';
+  let x=-1.5,y=1.5;
+  const path=[[x,y]];
+
+  function step(k){
+    if(k>200||Math.sqrt((x-fn.xstar[0])**2+(y-fn.xstar[1])**2)<1e-5){
+      log.textContent+=' ✓ Done: f='+fn.f(x,y).toExponential(3);
+      drawLandCanvas(path);return;
+    }
+    const gx=fn.gx(x,y),gy=fn.gy(x,y);
+    const gnorm=Math.sqrt(gx*gx+gy*gy)||1;
+    x=x-alpha*gx;y=y-alpha*gy;
+    path.push([x,y]);
+    drawLandCanvas(path);
+    if(k%30===0||k<3)log.textContent=`k=${k}  f=${fn.f(x,y).toExponential(3)}  |∇f|=${gnorm.toExponential(2)}  `;
+    landTimer=setTimeout(()=>step(k+1),30);
+  }
+  drawLandCanvas([[- 1.5,1.5]]);step(1);
+}
+
+function drawLandCanvas(path){
+  const cv=document.getElementById('c5'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const key=document.getElementById('land_fn').value;
+  const fn=LANDS[key];
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+
+  const rng=key==='rosenbrock'?2:2,pad=30;
+  const xRange=key==='rosenbrock'?[-1.5,1.8]:[-rng,rng];
+  const yRange=key==='rosenbrock'?[-0.5,2.5]:[-rng,rng];
+  function toPx(wx,wy){return[pad+(wx-xRange[0])/(xRange[1]-xRange[0])*(W-2*pad),pad+(yRange[1]-wy)/(yRange[1]-yRange[0])*(H-2*pad)]}
+
+  // Level sets
+  const imgD=ctx.createImageData(W,H);
+  for(let py=0;py<H;py++) for(let px=0;px<W;px++){
+    const wx=xRange[0]+(px-pad)/(W-2*pad)*(xRange[1]-xRange[0]);
+    const wy=yRange[1]-(py-pad)/(H-2*pad)*(yRange[1]-yRange[0]);
+    const v=fn.f(wx,wy);
+    const t=Math.min(Math.log(1+v)/Math.log(key==='rosenbrock'?1000:20),1);
+    const i=(py*W+px)*4;
+    imgD.data[i]=Math.round(14+t*30);imgD.data[i+1]=Math.round(17+t*28);imgD.data[i+2]=Math.round(26+t*60);imgD.data[i+3]=255;
+  }
+  ctx.putImageData(imgD,0,0);
+
+  // Contour lines (approx)
+  const levels=key==='rosenbrock'?[1,10,50,200,1000]:[0.5,1,2,4,8];
+  levels.forEach(lvl=>{
+    ctx.strokeStyle=rgba(A2,0.25);ctx.lineWidth=0.8;
+    // march
+    for(let py=0;py<H-1;py++) for(let px=0;px<W-1;px++){
+      const wx=xRange[0]+(px-pad)/(W-2*pad)*(xRange[1]-xRange[0]);
+      const wy=yRange[1]-(py-pad)/(H-2*pad)*(yRange[1]-yRange[0]);
+      const v=fn.f(wx,wy);
+      const vr=fn.f(wx+(xRange[1]-xRange[0])/(W-2*pad),wy);
+      const vd=fn.f(wx,wy-(yRange[1]-yRange[0])/(H-2*pad));
+      if((v-lvl)*(vr-lvl)<0||(v-lvl)*(vd-lvl)<0){
+        ctx.beginPath();ctx.arc(px,py,0.5,0,Math.PI*2);ctx.fillStyle=rgba(A2,.2);ctx.fill();
+      }
+    }
+  });
+
+  // Path
+  if(path.length>1){
+    const col=key==='rosenbrock'?RED:A3;
+    ctx.strokeStyle=col;ctx.lineWidth=2;
+    ctx.beginPath();
+    path.forEach(([wx,wy],i)=>{const[px,py]=toPx(wx,wy);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py)});
+    ctx.stroke();
+    path.forEach(([wx,wy],i)=>{
+      if(i%20!==0&&i!==path.length-1)return;
+      const[px,py]=toPx(wx,wy);
+      ctx.beginPath();ctx.arc(px,py,i===path.length-1?6:2.5,0,Math.PI*2);
+      ctx.fillStyle=i===path.length-1?A5:rgba(col,.6);ctx.fill();
+    });
+  }
+
+  // Optimum
+  const[ox,oy]=toPx(fn.xstar[0],fn.xstar[1]);
+  ctx.beginPath();ctx.arc(ox,oy,7,0,Math.PI*2);ctx.strokeStyle=YEL;ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=YEL;ctx.font='10px JetBrains Mono';ctx.fillText('x*',ox+8,oy-4);
+}
+setTimeout(()=>resetLand(),200);
+
+// ── S6: Convergence Race ──────────────────────────────────────────────
+function draw6(){
+  const cv=document.getElementById('c6'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const alpha=parseInt(document.getElementById('alpha6').value)/100;
+  const mu=parseInt(document.getElementById('mu6').value)/10;
+  const T=parseInt(document.getElementById('T6').value);
+  document.getElementById('alpha6v').textContent=alpha.toFixed(2);
+  document.getElementById('mu6v').textContent=mu.toFixed(1);
+  document.getElementById('T6v').textContent=T;
+
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+  const pad={l:55,r:20,t:25,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+
+  ctx.strokeStyle=BD;ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad.t+iH*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+iW,y);ctx.stroke()}
+
+  // Convex: O(1/T) — GD on |x|
+  const L=1/alpha;
+  const curves=[
+    {label:`Convex (|x|): O(1/T)`, fn:t=>1/t, color:A, dash:false},
+    {label:`Strictly cvx (x⁴): O(1/T^0.5)`, fn:t=>1/Math.sqrt(t), color:A2, dash:false},
+    {label:`Strongly cvx (x², μ=${mu.toFixed(1)}): linear`, fn:t=>Math.pow(1-mu*alpha,t), color:A3, dash:false},
+    {label:`Non-cvx (oscillates)`, fn:t=>0.5+0.4*Math.cos(t*0.3)*Math.exp(-t*0.02), color:RED, dash:true},
+  ];
+
+  const maxV=1.2;
+  curves.forEach(c=>{
+    ctx.strokeStyle=c.color;ctx.lineWidth=2;
+    if(c.dash)ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    for(let t=1;t<=T;t++){
+      const v=Math.max(0,c.fn(t));
+      const px=pad.l+(t-1)/(T-1)*iW;
+      const py=pad.t+(1-Math.min(v/maxV,1))*iH;
+      t===1?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.stroke();ctx.setLineDash([]);
+    // Label
+    const labelT=Math.floor(T*0.15);
+    const lv=Math.max(0,c.fn(labelT));
+    const lpx=pad.l+(labelT-1)/(T-1)*iW;
+    const lpy=pad.t+(1-Math.min(lv/maxV,1))*iH;
+    ctx.fillStyle=c.color;ctx.font='10px JetBrains Mono';
+    ctx.fillText(c.label,lpx+4,lpy+(curves.indexOf(c)%2?12:-4));
+  });
+
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=T2;ctx.font='11px JetBrains Mono';ctx.fillText('iterations →',pad.l+iW/2-30,H-6);
+  ctx.save();ctx.translate(14,pad.t+iH/2);ctx.rotate(-Math.PI/2);ctx.fillStyle=T2;ctx.font='10px JetBrains Mono';ctx.fillText('error ‖xᵏ−x*‖',0,0);ctx.restore();
+}
+setTimeout(()=>draw6(),200);
+
+// ── S7: DL Charts ─────────────────────────────────────────────────────
+function drawDLChart(){
+  const cv=document.getElementById('c7'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+
+  const items=[
+    {name:'L2 / MSE',cat:'STRONGLY CONVEX',color:A3,x:0.08},
+    {name:'Cross-Entropy',cat:'STRICTLY CONVEX\n(in probs)',color:A2,x:0.22},
+    {name:'Logistic Loss',cat:'STRICTLY CONVEX',color:A2,x:0.36},
+    {name:'Hinge (SVM)',cat:'CONVEX\n(not strict)',color:A,x:0.50},
+    {name:'L1 / MAE',cat:'CONVEX\n(not strict)',color:A,x:0.64},
+    {name:'Huber',cat:'CONVEX\n(smooth)',color:A4,x:0.78},
+    {name:'NN Loss',cat:'NON-CONVEX\n(locally)',color:RED,x:0.92},
+  ];
+
+  const bH=70,bW=W/items.length-10,by=H/2-bH/2;
+  items.forEach(({name,cat,color,x})=>{
+    const bx=x*W-bW/2;
+    ctx.fillStyle=rgba(color,.1);ctx.strokeStyle=rgba(color,.5);ctx.lineWidth=1.5;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bW,bH,8);else ctx.rect(bx,by,bW,bH);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle=color;ctx.font='600 11px JetBrains Mono';ctx.textAlign='center';
+    ctx.fillText(name,x*W,by+18);
+    ctx.fillStyle=rgba(color,.8);ctx.font='9px JetBrains Mono';
+    cat.split('\n').forEach((l,i)=>ctx.fillText(l,x*W,by+32+i*13));
+    ctx.textAlign='left';
+  });
+
+  // Axis: spectrum
+  ctx.strokeStyle=rgba(A2,.3);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(30,H/2+bH/2+20);ctx.lineTo(W-30,H/2+bH/2+20);ctx.stroke();
+  ctx.fillStyle=A3;ctx.font='10px JetBrains Mono';ctx.textAlign='left';ctx.fillText('Stronger convexity →',30,H/2+bH/2+36);
+  ctx.fillStyle=RED;ctx.textAlign='right';ctx.fillText('← Non-convex',W-30,H/2+bH/2+36);ctx.textAlign='left';
+}
+
+function draw7b(){
+  const cv=document.getElementById('c7b'),ctx=cv.getContext('2d');
+  cv.width=cv.width;const W=cv.width,H=cv.height;
+  const lam=parseInt(document.getElementById('lam7').value)/100*3;
+  const ltype=document.getElementById('loss7').value;
+  document.getElementById('lam7v').textContent=lam.toFixed(2);
+  ctx.fillStyle=B3;ctx.fillRect(0,0,W,H);
+
+  const fbase=ltype==='abs'?x=>Math.abs(x):ltype==='x4'?x=>x*x*x*x/4:x=>Math.log(1+Math.exp(x));
+  const freg=x=>fbase(x)+lam/2*x*x;
+
+  const xRange=[-2.5,2.5];
+  const vals=[],vals2=[];
+  for(let i=0;i<=200;i++){const x=-2.5+i/80;const v=fbase(x),v2=freg(x);if(isFinite(v)&&v<10)vals.push(v);if(isFinite(v2)&&v2<10)vals2.push(v2)}
+  const minV=Math.min(...vals,...vals2),maxV=Math.max(...vals,...vals2);
+  const yRange=[minV-(maxV-minV)*0.1,maxV+(maxV-minV)*0.3];
+  const pad={l:45,r:20,t:30,b:35};
+  const iW=W-pad.l-pad.r,iH=H-pad.t-pad.b;
+  const p=makePx(pad,iW,iH,xRange,yRange);
+
+  makeAxes(ctx,pad,iW,iH,xRange,yRange);
+
+  // Base loss
+  ctx.strokeStyle=rgba(A,0.5);ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();let s=false;
+  for(let i=0;i<=300;i++){const x=xRange[0]+i/300*(xRange[1]-xRange[0]);const v=fbase(x);if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+  ctx.stroke();ctx.setLineDash([]);
+
+  // Regularized
+  ctx.strokeStyle=A3;ctx.lineWidth=2.5;ctx.beginPath();s=false;
+  for(let i=0;i<=300;i++){const x=xRange[0]+i/300*(xRange[1]-xRange[0]);const v=freg(x);if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+  ctx.stroke();
+
+  // μ bound
+  if(lam>0.01){
+    ctx.strokeStyle=rgba(A3,.35);ctx.lineWidth=1;ctx.beginPath();s=false;
+    for(let i=0;i<=200;i++){const x=xRange[0]+i/200*(xRange[1]-xRange[0]);const v=(lam/2)*x*x;if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+    ctx.stroke();
+    ctx.fillStyle=rgba(A3,.25);ctx.beginPath();s=false;
+    for(let i=0;i<=200;i++){const x=xRange[0]+i/200*(xRange[1]-xRange[0]);const v=(lam/2)*x*x;if(!p.safe(v)){s=false;continue}s?ctx.lineTo(p.x(x),p.y(v)):ctx.moveTo(p.x(x),p.y(v));s=true}
+    for(let i=200;i>=0;i--){const x=xRange[0]+i/200*(xRange[1]-xRange[0]);ctx.lineTo(p.x(x),p.y(0))}
+    ctx.closePath();ctx.fill();
+  }
+
+  ctx.strokeStyle=T3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+iH);ctx.lineTo(pad.l+iW,pad.t+iH);ctx.stroke();
+  ctx.fillStyle=rgba(A,.7);ctx.font='10px JetBrains Mono';ctx.fillText('base loss (dashed)',pad.l+4,pad.t+14);
+  ctx.fillStyle=A3;ctx.fillText(`loss + λ/2‖w‖² (λ=${lam.toFixed(2)})`,pad.l+4,pad.t+28);
+  ctx.fillStyle=lam>0.01?A3:T3;ctx.fillText(`→ ${lam>0.01?lam.toFixed(2)+'-strongly convex!':'set λ>0 to get strong cvx'}`,pad.l+4,H-8);
+}
+
+window.addEventListener('load',()=>{
+  drawS0();
+  document.getElementById('alpha5').addEventListener('input',()=>{document.getElementById('alpha5v').textContent=(parseInt(document.getElementById('alpha5').value)/100).toFixed(2)});
+  document.getElementById('land_fn').addEventListener('change',()=>resetLand());
+});
+</script>
+</body>
+</html>
